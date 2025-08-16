@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>JobFinder Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>.badge{font-size:0.75rem;line-height:1rem;padding:.125rem .5rem;border-radius:9999px}</style>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800">
+
+  <header class="flex justify-between items-center px-6 py-4 bg-indigo-600 shadow-md text-white">
+    <div class="text-2xl font-bold">Job<span class="text-yellow-300">Finder</span> Dashboard</div>
+    <div class="space-x-2">
+      <button id="resetBtn" class="bg-yellow-500 px-3 py-2 rounded hover:bg-yellow-600">Reset Demo</button>
+      <button class="bg-red-500 px-4 py-2 rounded hover:bg-red-600" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto p-6">
+    <h1 id="welcomeMsg" class="text-xl font-semibold mb-6">Welcome!</h1>
+
+    <div class="mb-6 space-x-2">
+      <button id="allJobsBtn" class="px-4 py-2 rounded bg-indigo-600 text-white" onclick="setTab('all')">All</button>
+      <button id="myPostsBtn" class="px-4 py-2 rounded bg-indigo-600 text-white opacity-70 hover:opacity-100" onclick="setTab('mine')">My Posts</button>
+    </div>
+
+    <div class="mb-6 flex items-center space-x-2">
+      <input type="text" id="locationFilterInput" placeholder="Filter by Location (e.g., Mumbai)" class="p-2 border rounded w-full" />
+      <button id="filterBtn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Filter</button>
+      <button id="clearFilterBtn" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600">Clear</button>
+    </div>
+
+
+    <div>
+      <h2 class="text-lg font-semibold mb-4" id="jobSectionTitle">Recommended</h2>
+      <div id="jobList" class="space-y-4"></div>
+    </div>
+
+    <hr class="my-10">
+
+    <section>
+      <h2 id="postTitle" class="text-lg font-semibold mb-4">Post or Offer</h2>
+      <form id="postForm" class="space-y-4">
+        <input type="text" id="jobTitle" placeholder="Title (e.g., Driver Needed / I am a Driver)" required class="p-2 border rounded w-full" />
+        <input type="text" id="location" placeholder="Location" required class="p-2 border rounded w-full" />
+        <input type="text" id="timing" placeholder="Timing (e.g. Full-time)" required class="p-2 border rounded w-full" />
+        <input type="text" id="salary" placeholder="Salary (e.g. ₹10,000/month)" required class="p-2 border rounded w-full" />
+        <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">Submit</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="modal" class="fixed top-0 left-0 w-full h-full bg-black bg-opacity-50 flex justify-center items-center hidden">
+    <div class="bg-white p-6 rounded-lg shadow-lg w-96 max-w-full">
+      <h3 class="text-lg font-semibold mb-4">Contact / Apply</h3>
+      <form id="modalForm" class="space-y-3">
+        <input type="text" id="modalName" placeholder="Your Name" required class="p-2 border rounded w-full" />
+        <input type="email" id="modalEmail" placeholder="Your Email" required class="p-2 border rounded w-full" />
+        <input type="tel" id="modalPhone" placeholder="Phone Number" required class="p-2 border rounded w-full" />
+        <textarea id="modalMessage" placeholder="Message / Requirements" required class="p-2 border rounded w-full h-24 resize-none"></textarea>
+        <div class="flex justify-between">
+          <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Submit</button>
+          <button type="button" onclick="closeModal()" class="bg-gray-300 text-black px-4 py-2 rounded hover:bg-gray-400">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      let currentUser = JSON.parse(localStorage.getItem("loggedInUser"));
+      if (!currentUser || !currentUser.role) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      const roleMap = {"Job Seeker": "seeker","Hirer": "hirer"};
+      const currentRole = roleMap[currentUser.role] || currentUser.role.toLowerCase();
+      const oppositeRole = currentRole === "seeker" ? "hirer" : "seeker";
+      let jobTab = "all";
+      let locationFilter = ""; // State for location filter
+
+      let jobData = JSON.parse(localStorage.getItem("allJobs") || "[]");
+
+      document.getElementById("welcomeMsg").textContent = `Welcome, ${currentUser.role}!`;
+      document.getElementById("postTitle").textContent = currentRole === "seeker" ? "Offer to Work" : "Post a Job";
+
+      function updateTabUI(){
+        document.getElementById("allJobsBtn").classList.toggle("opacity-100", jobTab==="all");
+        document.getElementById("allJobsBtn").classList.toggle("opacity-70", jobTab!=="all");
+        document.getElementById("myPostsBtn").classList.toggle("opacity-100", jobTab==="mine");
+        document.getElementById("myPostsBtn").classList.toggle("opacity-70", jobTab!=="mine");
+      }
+
+      function filterJobs(){
+        // First, filter by tab and role
+        let baseFilteredJobs;
+        if (jobTab === "mine") {
+          baseFilteredJobs = jobData.filter(job => job.owner === currentUser.email);
+        } else {
+          baseFilteredJobs = jobData.filter(job => {
+            const isForMe = job.roles.includes(currentRole);
+            const isMine = job.owner === currentUser.email;
+            return isForMe && !isMine;
+          });
+        }
+
+        // Then, apply location filter on the result
+        const visibleJobs = baseFilteredJobs.filter(job => {
+            if (!locationFilter) return true; // If filter is empty, show all
+            return job.location.toLowerCase().includes(locationFilter.toLowerCase());
+        });
+
+        const list = document.getElementById("jobList");
+        list.innerHTML = "";
+
+        if (!visibleJobs.length) {
+          list.innerHTML = "<p class='text-gray-600'>No posts found.</p>";
+          return;
+        }
+
+        visibleJobs.forEach(job => {
+          const div = document.createElement("div");
+          div.className = "bg-white p-4 rounded shadow-md";
+          const isMine = job.owner === currentUser.email;
+          const typeBadge = job.roles.includes("seeker") ? "Job Post" : "Available Worker";
+          const badgeClass = job.roles.includes("seeker") ? "bg-indigo-100 text-indigo-700" : "bg-green-100 text-green-700";
+          const mineBadge = isMine ? "<span class='badge bg-yellow-100 text-yellow-800 ml-2'>Posted by Me</span>" : "";
+          const btnText = currentRole === "seeker" ? "Apply" : "Contact";
+          const actionBtn = !isMine ? `<button onclick="openModal('${job.title.replace(/"/g, '&quot;')}')" class="mt-2 bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">${btnText}</button>` : "";
+
+          div.innerHTML = `
+            <div class="flex justify-between items-center">
+              <div>
+                <h3 class="text-lg font-semibold">${job.title}
+                  <span class="badge ${badgeClass} ml-2">${typeBadge}</span>
+                  ${mineBadge}
+                </h3>
+                <p class="text-sm text-gray-700">Location: ${job.location}</p>
+                <p class="text-sm text-gray-700">${job.type} | ${job.salary}</p>
+              </div>
+              <div>
+                ${actionBtn}
+              </div>
+            </div>`;
+          list.appendChild(div);
+        });
+      }
+
+      window.setTab = (tab) => {
+        jobTab = tab;
+        updateTabUI();
+        document.getElementById("jobSectionTitle").textContent = tab === "mine" ? "My Posts" : (currentRole === "seeker" ? "Jobs You Can Apply To" : "Available Workers Near You");
+        filterJobs();
+      };
+
+      window.logout = () => {
+        localStorage.removeItem("loggedInUser");
+        window.location.href = "index.html";
+      };
+
+      window.openModal = (jobTitle) => {
+        document.getElementById("modal").classList.remove("hidden");
+        document.getElementById("modalMessage").value = `Regarding: ${jobTitle}`;
+      };
+
+      window.closeModal = () => {
+        document.getElementById("modal").classList.add("hidden");
+        document.getElementById("modalForm").reset();
+      };
+      
+      // --- EVENT LISTENERS FOR NEW FILTER ---
+      document.getElementById("filterBtn").addEventListener("click", () => {
+        locationFilter = document.getElementById("locationFilterInput").value.trim();
+        filterJobs();
+      });
+
+      document.getElementById("clearFilterBtn").addEventListener("click", () => {
+        locationFilter = "";
+        document.getElementById("locationFilterInput").value = "";
+        filterJobs();
+      });
+      // Allow filtering by pressing Enter key
+      document.getElementById("locationFilterInput").addEventListener("keyup", (event) => {
+        if (event.key === "Enter") {
+          document.getElementById("filterBtn").click();
+        }
+      });
+
+
+      document.getElementById("modalForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        alert("Message sent!");
+        closeModal();
+      });
+      
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        localStorage.removeItem("allJobs");
+        alert("Demo has been reset. All job posts have been cleared.");
+        jobData = [];
+        filterJobs();
+      });
+
+      document.getElementById("postForm").addEventListener("submit", function(e) {
+        e.preventDefault();
+        const jobTitleInput = document.getElementById("jobTitle");
+        const locationInput = document.getElementById("location");
+        const timingInput = document.getElementById("timing");
+        const salaryInput = document.getElementById("salary");
+        
+        const newJob = {
+          title: jobTitleInput.value.trim(),
+          location: locationInput.value.trim(),
+          type: timingInput.value.trim(),
+          salary: salaryInput.value.trim(),
+          roles: [oppositeRole],
+          owner: currentUser.email
+        };
+
+        jobData.push(newJob);
+        localStorage.setItem("allJobs", JSON.stringify(jobData));
+        alert("Posted successfully!");
+        this.reset();
+        filterJobs();
+      });
+
+      // Initial load
+      setTab("all");
+    });
+  </script>
+</body>
+</html>

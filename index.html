@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Job Finder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+    .logo span { color: #a5b4fc; }
+    .hero { background: linear-gradient(135deg, #4f46e5, #818cf8); }
+    
+    /* Style for the auth section background */
+    #auth {
+        position: relative;
+        background-image: url('https://images.pexels.com/photos/936722/pexels-photo-936722.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1');
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }
+    #auth::before {
+        content: '';
+        position: absolute;
+ 
+       top:0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(248, 250, 252, 0.85); /* Using slate-50 with opacity */
+        backdrop-filter: blur(8px);
+    }
+    #auth > div {
+        position: relative;
+        z-index: 10;
+    }
+
+    /* --- Corrected Horizontal Scroll Container --- */
+    .scroll-container {
+        display: flex;
+        overflow-x: auto; /* Enables horizontal scrolling */
+        white-space: nowrap; /* Prevents items from wrapping to the next line */
+        gap: 1.5rem; /* space between images */
+        padding-bottom: 1rem; /* Add some space for the scrollbar if visible */
+        cursor: grab; /* Indicates the area is draggable */
+        scroll-snap-type: x mandatory; /* Snaps items into place */
+        user-select: none; /* Prevents text selection while dragging */
+    }
+    .scroll-container:active {
+        cursor: grabbing;
+
+    }
+    .scroll-item {
+        flex: 0 0 80%; /* Each item takes up 80% of the container width on small screens */
+        scroll-snap-align: center; /* Center the snapped item */
+        display: inline-block; /* Required for white-space: nowrap to work */
+
+                object-fit: cover;
+    }
+    @media (min-width: 768px) { /* On medium screens and up */
+        .scroll-item {
+            flex-basis: 45%; /* Show part of the next item */
+        }
+    }
+     /* Hide scrollbar for a cleaner look */
+    .scroll-container::-webkit-scrollbar {
+        display: none;
+    }
+    .scroll-container {
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+    }
+
+
+    .modal-backdrop {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.6); display: flex;
+        justify-content: center; align-items: center; z-index: 1000;
+        transition: opacity 0.3s ease;
+        opacity: 0;
+    }
+    .modal-backdrop.opacity-100 {
+    opacity: 1;
+}
+    .modal-content {
+        background-color: white; padding: 2rem; border-radius: 0.75rem;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+        width: 90%; max-width: 400px; text-align: center;
+        transform: scale(0.95); transition: transform 0.3s ease;
+    }
+    .modal-backdrop.opacity-100 .modal-content { transform: scale(1); }
+  </style>
+    <link rel="icon" href="https://fav.farm/🧑‍💻">
+
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-white shadow-md sticky top-0 z-50">
+   <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+    <!-- Logo -->
+    <a href="#" class="text-2xl font-bold text-indigo-600 tracking-wide">JobFinder</a>
+
+    <!-- Navigation -->
+    <nav class="hidden md:flex gap-8 text-slate-700 font-medium">
+      <a href="#features" class="hover:text-indigo-600 transition">Features</a>
+      <a href="#about" class="hover:text-indigo-600 transition">About</a>
+      <a href="#jobs" class="hover:text-indigo-600 transition">Jobs</a>
+      <a href="#footer" class="hover:text-indigo-600 transition">Contact</a>
+    </nav>
+
+    <!-- Auth Button -->
+    <div class="hidden md:block">
+      <a href="#auth" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition font-semibold">Access Account</a>
+    </div>
+
+    <!-- Mobile menu (hamburger) -->
+    <button id="mobile-menu-button" class="md:hidden text-slate-700 focus:outline-none">
+       <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 6h16M4 12h16M4 18h16" />
+       </svg>
+     </button>
+   </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu" class="md:hidden px-4 pb-4 hidden">
+    <nav class="flex flex-col gap-4 text-slate-700 font-medium">
+      <a href="#features" class="hover:text-indigo-600 transition">Features</a>
+      <a href="#about" class="hover:text-indigo-600 transition">About</a>
+      <a href="#jobs" class="hover:text-indigo-600 transition">Jobs</a>
+      <a href="#contact" class="hover:text-indigo-600 transition">Contact</a>
+      <a href="#auth" class="bg-indigo-600 text-white text-center py-2 rounded-md hover:bg-indigo-700 transition">Access Account</a>
+    </nav>
+  </div>
+
+ </header>
+
+
+  <!-- Main Content -->
+  <main>
+    <!-- Hero Section -->
+    <section id="home" class="section hero text-white text-center py-20 sm:py-32">
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold mb-4">Find Local <span>Helpers</span> or <span>Work</span></h1>
+        <p class="max-w-2xl mx-auto text-lg sm:text-xl text-indigo-100 mb-8">Your trusted platform for connecting with reliable local talent near you.</p>
+        <a href="#jobs" class="bg-white text-indigo-600 font-bold py-3 px-8 rounded-full hover:bg-indigo-100 transition-transform transform hover:scale-105 inline-block">Browse Local Jobs</a>
+    </section>
+
+    <!-- Auth Section -->
+     <!-- Auth Section -->
+<section id="auth" class="relative bg-slate-50 py-20 sm:py-24">
+  <div class="container mx-auto px-4 relative z-10">
+    <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-2xl p-8 sm:p-10 border border-slate-200">
+      <h2 class="text-3xl font-extrabold text-center text-slate-800 mb-6">Access Your Account</h2>
+      <!-- Tab Navigation -->
+      <div class="flex justify-center gap-6 mb-8">
+        <button id="loginTab" class="tab-btn text-indigo-600 font-semibold border-b-2 border-indigo-600 pb-1" type="button">Login</button>
+        <button id="registerTab" class="tab-btn text-slate-500 hover:text-indigo-600 font-semibold border-b-2 border-transparent hover:border-indigo-400 pb-1" type="button">Register</button>
+      </div>
+      <!-- Login Section -->
+      <section id="loginSection" style="display: block;">
+        <form id="loginForm" onsubmit="handleAuth(event)" class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+            <div class="relative">
+              <input name="email" type="email" required placeholder="you@example.com" class="w-full px-4 py-2 rounded-md border border-slate-300 focus:ring-indigo-500 focus:border-indigo-500" />
+              <span class="absolute inset-y-0 right-3 flex items-center text-slate-400">@</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+            <input name="password" type="password" required placeholder="••••••••" class="w-full px-4 py-2 rounded-md border border-slate-300 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+          <input type="hidden" name="authAction" value="login">
+          <div class="flex justify-between items-center text-sm">
+            <label class="flex items-center space-x-2">
+              <input type="checkbox" class="text-indigo-600 focus:ring-indigo-500" />
+              <span>Remember me</span>
+            </label>
+            <a href="#" class="text-indigo-500 hover:underline">Forgot password?</a>
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded-md font-semibold hover:bg-indigo-700 transition">Login</button>
+        </form>
+      </section>
+      <!-- Register Section -->
+      <section id="registerSection" style="display: none;">
+        <form id="registerForm" onsubmit="handleAuth(event)" class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Select Role</label>
+            <select name="role" required class="w-full px-4 py-2 rounded-md border border-slate-300 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+              <option value="" disabled selected>Select</option>
+              <option value="Job Seeker">Job Seeker</option>
+              <option value="Hirer">Hirer/Poster</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+            <input name="email" type="email" required placeholder="you@example.com" class="w-full px-4 py-2 rounded-md border border-slate-300 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Create Password</label>
+            <input name="password" type="password" required placeholder="Create a secure password" class="w-full px-4 py-2 rounded-md border border-slate-300 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+          <input type="hidden" name="authAction" value="register">
+          <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded-md font-semibold hover:bg-indigo-700 transition">Register</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</section>
+     
+   <!--category section-->
+   <section id="jobs" class="py-20 bg-white">
+    <div class="container mx-auto px-4 text-center">
+     <h2 class="text-3xl font-extrabold text-slate-800 mb-4">Explore Categories</h2>
+     <p class="text-slate-600 text-lg mb-10">Find trusted professionals for everyday work around you</p>
+
+     <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <!-- Category Cards -->
+       <div class="bg-indigo-50 p-6 rounded-xl shadow hover:shadow-md transition">
+        <div class="text-indigo-600 text-3xl mb-2">🧹</div>
+        <h3 class="font-semibold text-lg text-slate-800">House Cleaning</h3>
+        <p class="text-sm text-slate-600 mt-1">1000+ Helpers Available</p>
+       </div>
+
+       <div class="bg-indigo-50 p-6 rounded-xl shadow hover:shadow-md transition">
+        <div class="text-indigo-600 text-3xl mb-2">👶</div>
+        <h3 class="font-semibold text-lg text-slate-800">Babysitting</h3>
+        <p class="text-sm text-slate-600 mt-1">500+ Sitters</p>
+       </div>
+
+       <div class="bg-indigo-50 p-6 rounded-xl shadow hover:shadow-md transition">
+        <div class="text-indigo-600 text-3xl mb-2">🚗</div>
+        <h3 class="font-semibold text-lg text-slate-800">Driving Services</h3>
+        <p class="text-sm text-slate-600 mt-1">800+ Drivers</p>
+       </div>
+
+       <div class="bg-indigo-50 p-6 rounded-xl shadow hover:shadow-md transition">
+        <div class="text-indigo-600 text-3xl mb-2">🛠️</div>
+        <h3 class="font-semibold text-lg text-slate-800">Electricians</h3>
+        <p class="text-sm text-slate-600 mt-1">650+ Professionals</p>
+       </div>
+
+       <div class="bg-indigo-50 p-6 rounded-xl shadow hover:shadow-md transition">
+        <div class="text-indigo-600 text-3xl mb-2">🧑‍🍳</div>
+        <h3 class="font-semibold text-lg text-slate-800">Cooks & Chefs</h3>
+        <p class="text-sm text-slate-600 mt-1">300+ Cooks</p>
+       </div>
+
+       <div class="bg-indigo-50 p-6 rounded-xl shadow hover:shadow-md transition">
+        <div class="text-indigo-600 text-3xl mb-2">👵</div>
+        <h3 class="font-semibold text-lg text-slate-800">Elderly Care</h3>
+        <p class="text-sm text-slate-600 mt-1">250+ Caretakers</p>
+       </div>
+       
+        <div class="bg-indigo-50 p-6 rounded-xl shadow hover:shadow-md transition">
+        <div class="text-indigo-600 text-3xl mb-2"><img src="img/security-guard.png " alt="gaurds" style="display: block; margin-left: auto; margin-right: auto; width: 35px;" ></div>
+        <h3 class="font-semibold text-lg text-slate-800">Security gaurds</h3>
+        <p class="text-sm text-slate-600 mt-1">250+ Gaurds</p>
+       </div>
+
+       <div class="bg-indigo-50 p-6 rounded-xl shadow hover:shadow-md transition">
+        <div class="text-indigo-600 text-3xl mb-2"></div>
+        <h3 class="font-semibold text-lg text-slate-800">Others</h3>
+        <p class="text-sm text-slate-600 mt-1">2500+ available job</p>
+       </div>
+      </div>
+     </div>
+    </section>
+
+
+
+    <!-- about Sections -->
+    <section id="about" class="section py-16 sm:py-24 bg-white">
+     <div class="container mx-auto px-4">
+     <h2 class="text-3xl sm:text-4xl font-bold mb-4 text-center">About Us</h2>
+     <p class="max-w-3xl mx-auto text-slate-600 mb-12 text-center">
+      We help connect Indian households and small businesses with local help like maids, drivers, and cleaners.
+     </p>
+
+     <div class="flex overflow-x-auto space-x-6 pb-4 -mx-4 px-4 snap-x snap-mandatory">
+      <div class="flex-shrink-0 w-[90vw] sm:w-[400px] snap-start">
+        <img src="img/afb8c5f3-05b5-4219-9966-7a1d53f339f0.png"
+             onerror="this.onerror=null;this.src='https://placehold.co/600x400/e2e8f0/475569?text=Community';"
+             alt="A happy Indian family giving thumbs up"
+             class="rounded-lg shadow-lg w-full h-80 object-cover">
+      </div>
+      
+      <div class="flex-shrink-0 w-[90vw] sm:w-[400px] snap-start">
+        <img src="img/Indian-job-market-for-expats.jpg"
+             onerror="this.onerror=null;this.src='https://placehold.co/600x400/e2e8f0/475569?text=Connection';"
+             alt="Illustration of various Indian job seekers and employers"
+             class="rounded-lg shadow-lg w-full h-80 object-cover">
+      </div>
+
+      <div class="flex-shrink-0 w-[90vw] sm:w-[400px] snap-start">
+        <img src="img/1.png"
+             onerror="this.onerror=null;this.src='https://placehold.co/600x400/e2e8f0/475569?text=Support';"
+             alt="Illustration of various Indian job seekers and employers"
+             class="rounded-lg shadow-lg w-full h-80 object-cover">
+      </div>
+      </div>
+     </div>
+    </section>
+
+
+    <section id="features" class="py-20 bg-white">
+  <div class="container mx-auto px-4 text-center">
+    <h2 class="text-3xl font-extrabold text-slate-800 mb-4">Why Use LocalHelp?</h2>
+    <p class="text-slate-600 text-lg mb-10">Trusted by families and workers across India</p>
+
+    <div class="grid md:grid-cols-3 gap-6 text-left">
+      <div class="p-6 bg-indigo-50 rounded-xl shadow hover:shadow-md transition">
+        <h3 class="font-semibold text-lg text-slate-800 mb-2">📍 Local Matching</h3>
+        <p class="text-slate-600 text-sm">Find jobs or helpers right in your area. No need to search city-wide.</p>
+      </div>
+
+      <div class="p-6 bg-indigo-50 rounded-xl shadow hover:shadow-md transition">
+        <h3 class="font-semibold text-lg text-slate-800 mb-2">✅ Verified Profiles</h3>
+        <p class="text-slate-600 text-sm">Every helper and employer is screened to ensure a safe experience.</p>
+      </div>
+
+      <div class="p-6 bg-indigo-50 rounded-xl shadow hover:shadow-md transition">
+        <h3 class="font-semibold text-lg text-slate-800 mb-2">⚡ Easy to Use</h3>
+        <p class="text-slate-600 text-sm">Post a job or find work in just a few clicks. No tech skills needed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+        <!-- Real Life Reviews -->
+<section id="reviews" class="section py-16 sm:py-24 bg-slate-100">
+  <div class="container mx-auto px-4">
+    <h2 class="text-3xl sm:text-4xl font-bold mb-4 text-center">Real Life Reviews</h2>
+    <p class="max-w-3xl mx-auto text-slate-600 mb-12 text-center">Hear what our users say about their experiences using JobFinder.</p>
+    <div class="grid md:grid-cols-3 gap-8">
+      <div class="bg-white p-6 rounded-lg shadow-lg">
+        <p class="text-slate-700 italic mb-4">"I found a trustworthy maid within two days through this platform. It’s a real blessing for busy working women like me."</p>
+        <div class="text-sm text-right text-slate-500">– Priya S., Mumbai</div>
+      </div>
+      <div class="bg-white p-6 rounded-lg shadow-lg">
+        <p class="text-slate-700 italic mb-4">"Got my first client as a driver just three hours after signing up. JobFinder is truly local and fast!"</p>
+        <div class="text-sm text-right text-slate-500">– Ramesh K., Bangalore</div>
+      </div>
+      <div class="bg-white p-6 rounded-lg shadow-lg">
+        <p class="text-slate-700 italic mb-4">"I hired a cook within my budget. The verification and reviews helped me choose confidently."</p>
+        <div class="text-sm text-right text-slate-500">– Neha D., Delhi</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+    <footer id="footer" class="bg-slate-800 text-slate-200 py-8 mt-12">
+  <div class="container mx-auto px-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+    
+    <!-- Logo & Description -->
+    <div class="max-w-sm">
+      <h3 class="text-xl font-bold text-white mb-2">Job<span class="text-indigo-400">Finder</span></h3>
+      <p class="text-sm text-slate-400">Helping Indian homes and businesses hire trusted local helpers quickly and easily.</p>
+    </div>
+
+    <!-- Contact Info -->
+    <div class="text-sm space-y-1">
+      <p><strong>Email:</strong> <a href="mailto:support@jobfinder.in" class="text-indigo-300 hover:underline">support@jobfinder.in</a></p>
+      <p><strong>Phone:</strong> <a href="tel:+919876543210" class="text-indigo-300 hover:underline">+91-9876543210</a></p>
+    </div>
+
+    <!-- Newsletter -->
+    <form class="w-full md:w-auto flex flex-col sm:flex-row gap-2">
+      <input
+        type="email"
+        placeholder="Your Email"
+        class="flex-1 px-3 py-2 rounded-md text-black focus:outline-none w-full sm:w-60"
+        required
+      />
+      <button
+        type="submit"
+        class="px-4 py-2 w-full sm:w-auto bg-indigo-500 text-white rounded-md hover:bg-indigo-600 font-semibold"
+      >
+        Subscribe
+      </button>
+    </form>
+
+  </div>
+
+  <!-- Bottom line -->
+  <div class="mt-6 text-center text-xs text-slate-500 border-t border-slate-700 pt-4">
+    © 2025 JobFinder. All rights reserved.
+  </div>
+</footer>
+
+
+
+  
+  <!-- Custom Modal for Notifications -->
+  <div id="notificationModal" class="modal-backdrop opacity-0 pointer-events-none"><div class="modal-content"><p id="notificationMessage" class="text-lg text-slate-700 mb-6"></p><button onclick="closeModal()" class="bg-indigo-600 text-white font-bold py-2 px-6 rounded-md hover:bg-indigo-700">Close</button></div></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        checkLoginState();
+        setupMobileMenu();
+        setupImageScrollers();
+        setupAuthTabs();
+        function setupAuthTabs() {
+  const loginTab = document.getElementById('loginTab');
+  const registerTab = document.getElementById('registerTab');
+  const loginSection = document.getElementById('loginSection');
+  const registerSection = document.getElementById('registerSection');
+
+  if (!loginTab || !registerTab || !loginSection || !registerSection) return;
+
+  loginTab.addEventListener('click', () => {
+    loginSection.style.display = 'block';
+    registerSection.style.display = 'none';
+    loginTab.classList.add('text-indigo-600', 'border-indigo-600');
+    loginTab.classList.remove('text-slate-500');
+    registerTab.classList.remove('text-indigo-600', 'border-indigo-600');
+    registerTab.classList.add('text-slate-500');
+  });
+
+  registerTab.addEventListener('click', () => {
+    loginSection.style.display = 'none';
+    registerSection.style.display = 'block';
+    registerTab.classList.add('text-indigo-600', 'border-indigo-600');
+    registerTab.classList.remove('text-slate-500');
+    loginTab.classList.remove('text-indigo-600', 'border-indigo-600');
+    loginTab.classList.add('text-slate-500');
+  });
+}
+
+    });
+
+    // --- UI Update & State Management ---
+    const authLink = document.getElementById('auth-link');
+    const dashboardLink = document.getElementById('dashboard-link');
+    const logoutBtn = document.getElementById('logout-btn');
+    const authSection = document.getElementById('auth');
+
+  function checkLoginState() {
+  const loginSection = document.getElementById('loginSection');
+  const registerSection = document.getElementById('registerSection');
+  const welcomeMsg = document.getElementById('welcomeMsg');
+
+  // Exit silently if page doesn't contain login/dashboard elements
+   if (!loginSection || !registerSection) {
+    return;
+   }
+ 
+   let user = null;
+   try {
+     user = JSON.parse(localStorage.getItem('loggedInUser'));
+   } catch (e) {
+     console.warn('Invalid user data in localStorage');
+   }
+
+   if (user && user.name && user.role) {
+    loginSection.style.display = 'none';
+    registerSection.style.display = 'none';
+    if (welcomeMsg) welcomeMsg.innerText = `Welcome, ${user.role.toUpperCase()}!`;
+  } else {
+    loginSection.style.display = 'block';
+    registerSection.style.display = 'none';
+    
+   }
+ }
+
+
+
+    function logout(event) {
+        event.preventDefault();
+        localStorage.removeItem('loggedInUser');
+        showModal('You have been successfully logged out.');
+        setTimeout(() => {
+            closeModal();
+            checkLoginState();
+        }, 1500);
+    }
+
+    // --- Mobile Menu ---
+    function setupMobileMenu() {
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const navLinksContainer = document.querySelector('.hidden.md\\:flex');
+        if (!navLinksContainer) return;
+
+        const navLinks = navLinksContainer.cloneNode(true);
+        mobileMenu.innerHTML = '';
+        
+        Array.from(navLinks.children).forEach(link => {
+            link.classList.remove('space-x-6', 'items-center', 'hidden', 'md:flex');
+            link.classList.add('block', 'text-center', 'py-2', 'hover:bg-indigo-700');
+            mobileMenu.appendChild(link);
+        });
+
+        mobileMenuButton.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    }
+
+    // --- Click-and-Drag Scrolling for Image Galleries ---
+    function setupImageScrollers() {
+        const sliders = document.querySelectorAll('.scroll-container');
+        let isDown = false;
+        let startX;
+        let scrollLeft;
+
+        sliders.forEach(slider => {
+            slider.addEventListener('mousedown', (e) => {
+                isDown = true;
+                slider.classList.add('grabbing');
+                startX = e.pageX - slider.offsetLeft;
+                scrollLeft = slider.scrollLeft;
+            });
+            slider.addEventListener('mouseleave', () => {
+                isDown = false;
+                slider.classList.remove('grabbing');
+            });
+            slider.addEventListener('mouseup', () => {
+                isDown = false;
+                slider.classList.remove('grabbing');
+            });
+            slider.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - slider.offsetLeft;
+                const walk = (x - startX) * 2; //scroll-fast
+                slider.scrollLeft = scrollLeft - walk;
+            });
+        });
+    }
+
+    // --- Modal Notification ---
+    const modal = document.getElementById('notificationModal');
+    const modalMessage = document.getElementById('notificationMessage');
+    function showModal(message) {
+        modalMessage.textContent = message;
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-100');
+    }
+    function closeModal() {
+    modal.classList.remove('opacity-100');
+    modal.classList.add('opacity-0');
+    setTimeout(() => {
+        modal.classList.add('pointer-events-none');
+    }, 300);
+}
+
+
+    // --- Authentication Logic ---
+   function handleAuth(event) {
+  event.preventDefault();
+  const form = event.target;
+  const action = form.elements["authAction"].value;
+  const email = form.elements["email"].value.trim();
+  const password = form.elements["password"].value.trim();
+  const role = form.elements["role"] ? form.elements["role"].value : "Job Seeker";
+
+  if (!email || !password || (action === "register" && !role)) {
+    showModal("Please fill out all fields.");
+    return;
+  }
+
+  const userKey = `jobfinder_user_${email}`;
+
+  if (action === "register") {
+    if (localStorage.getItem(userKey)) {
+      showModal("User already registered. Please login.");
+    } else {
+      const userData = JSON.stringify({ role, email, password });
+      localStorage.setItem(userKey, userData);
+      showModal("Registered successfully! Please log in to continue.");
+      form.reset();
+    }
+  } else if (action === "login") {
+    const storedUserData = localStorage.getItem(userKey);
+    if (storedUserData) {
+      const user = JSON.parse(storedUserData);
+      if (user.password === password) {
+        localStorage.setItem("loggedInUser", JSON.stringify({ email, role: user.role }));
+        showModal(`Welcome back, ${user.role}! Redirecting...`);
+        setTimeout(() => {
+          window.location.href = `dashboard.html`;
+        }, 1500);
+      } else {
+        showModal("Invalid credentials. Check email and password.");
+      }
+    } else {
+      showModal("No user found with that email. Please register first.");
+    }
+  }
+}
+
+
+  </script>
+</body>
+</html>
